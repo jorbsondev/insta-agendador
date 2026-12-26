@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar | Reel Scheduler</title>
+  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="login">
+<main class="panel">
+  <img src="/static/images/favicon.svg" alt="" width="33" height="42">
+  <h1>Reel Scheduler</h1>
+  {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+  {% if flash %}<div class="notice {{ flash.kind }}">{{ flash.message }}</div>{% endif %}
+  {% if not has_user %}<div class="notice warning">Ainda não há usuário. No servidor, rode <code>python -m scripts.create_admin</code>.</div>{% endif %}
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}">
+    <label>Usuário<input name="username" autocomplete="username" required maxlength="50" value="{{ username or '' }}" autofocus></label>
+    <label>Senha<input name="password" type="password" autocomplete="current-password" required maxlength="200"></label>
+    <button class="btn primary">Entrar</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+.venv
+.devdata
+.claude
+**/__pycache__
+.pytest_cache
+.ruff_cache
+storage
+tests
+docs
+deploy

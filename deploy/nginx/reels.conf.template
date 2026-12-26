@@ -1,0 +1,56 @@
+# Sem query string: ela carrega o code do OAuth e a assinatura dos vídeos.
+log_format reels escape=json '{"time":"$time_iso8601","ip":"$remote_addr","method":"$request_method",'
+                             '"path":"$uri","status":$status,"bytes":$body_bytes_sent,"seconds":$request_time}';
+access_log /var/log/nginx/access.log reels;
+server_tokens off;
+limit_req_zone $binary_remote_addr zone=login:1m rate=10r/m;
+
+server {
+    listen 80;
+    server_name ${SERVER_NAME};
+    location /.well-known/acme-challenge/ { root /var/www/acme; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${SERVER_NAME};
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:tls:5m;
+
+    # Folga sobre os 300 MB; o limite exato é aplicado pela aplicação.
+    client_max_body_size 310m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    # Substitui o cabeçalho do cliente, que poderia ser forjado.
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    location = /login {
+        limit_req zone=login burst=10 nodelay;
+        limit_req_status 429;
+        proxy_pass http://web:8000;
+    }
+
+    location = /api/videos {
+        proxy_pass http://web:8000;
+        proxy_request_buffering off;
+        client_body_timeout 120s;
+        # A verificação com FFmpeg acontece depois do envio.
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+    }
+
+    location /media/ {
+        proxy_pass http://web:8000;
+        proxy_buffering off;
+        proxy_read_timeout 600s;
+    }
+
+    location / { proxy_pass http://web:8000; }
+}

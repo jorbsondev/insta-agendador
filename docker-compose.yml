@@ -1,0 +1,113 @@
+# Desenvolvimento:  docker compose up -d --build
+# Produção:         docker compose --profile production up -d --build   (inclui o nginx com HTTPS)
+name: reel-scheduler
+
+x-app: &app
+  build: .
+  image: reel-scheduler:latest
+  env_file: .env
+  environment: &app-env
+    DATABASE_URL: postgresql+psycopg://reels:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/reels
+    STORAGE_PATH: /srv/reels/storage
+  volumes:
+    - storage:/srv/reels/storage
+  security_opt: ["no-new-privileges:true"]
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: reels
+      POSTGRES_DB: reels
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reels -d reels"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging: *logging
+
+  # Roda uma vez por deploy; web e scheduler só sobem se a migration der certo.
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+
+  web:
+    <<: *app
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      # A porta só é exposta em 127.0.0.1 e na rede do proxy, então o cabeçalho vem do nginx.
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    # `outside` dá saída para a internet (API da Meta e S3).
+    networks: [internal, outside]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=4)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  scheduler:
+    <<: *app
+    command: ["python", "-m", "app.scheduler.worker"]
+    restart: unless-stopped
+    # Tempo para terminar o passo em andamento antes de encerrar.
+    stop_grace_period: 90s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [internal, outside]
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.scheduler.worker", "--health"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 20s
+
+  nginx:
+    image: nginx:1.28-alpine
+    profiles: [production]
+    restart: unless-stopped
+    depends_on:
+      web: { condition: service_healthy }
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/reels.conf.template:/etc/nginx/templates/default.conf.template:ro
+      # fullchain.pem e privkey.pem
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+      - ./deploy/nginx/acme:/var/www/acme:ro
+    networks: [outside]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider --no-check-certificate https://127.0.0.1/healthz --header \"Host: $$SERVER_NAME\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+
+volumes:
+  database:
+  storage:
+
+networks:
+  internal:
+    internal: true
+  outside:

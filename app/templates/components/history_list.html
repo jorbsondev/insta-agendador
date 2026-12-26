@@ -1,0 +1,22 @@
+{% from "components/macros.html" import icon, badge, thumb, caption, empty with context %}
+{% if result.items %}
+<p class="muted">{{ result.total }} {{ "publicação" if result.total == 1 else "publicações" }}</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Reel</th><th>Agendado</th><th>Publicado</th><th>Estado</th><th>Tentativas</th><th>ID no Instagram</th></tr></thead>
+  <tbody>{% for post in result.items %}
+  <tr>
+    <td data-label="Reel"><a class="reel" href="/posts/{{ post.id }}" data-detail>{{ thumb(post.video) }}<span>{{ caption(post, 80) }}{% if post.last_error %}<small class="err">{{ post.last_error|truncate(160) }}</small>{% endif %}</span></a></td>
+    <td data-label="Agendado">{{ post.scheduled_at|stamp(tz) if post.scheduled_at else "Sem data" }}</td>
+    <td data-label="Publicado">{{ post.published_at|stamp(tz) if post.published_at else "Não publicado" }}</td>
+    <td data-label="Estado">{{ badge(post.status) }}</td>
+    <td data-label="Tentativas">{{ post.attempts }}</td>
+    <td data-label="ID no Instagram">{% if post.permalink %}<a href="{{ post.permalink }}" target="_blank" rel="noopener noreferrer">{{ post.published_media_id }}{{ icon("external-link") }}</a>{% else %}{{ post.published_media_id or "Nenhum" }}{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% if result.pages > 1 %}<nav class="actions pager" aria-label="Páginas">
+  {% if result.number > 1 %}<a class="btn" href="/history?{{ query }}&amp;page={{ result.number - 1 }}">{{ icon("chevron-left") }}Mais recentes</a>{% endif %}
+  <span>Página {{ result.number }} de {{ result.pages }}</span>
+  {% if result.number < result.pages %}<a class="btn" href="/history?{{ query }}&amp;page={{ result.number + 1 }}">Mais antigas{{ icon("chevron-right") }}</a>{% endif %}
+</nav>{% endif %}
+{% elif query or result.number > 1 %}{{ empty("history", "Nada com esses filtros", "Mude o período ou o resultado.", "/history", "Limpar filtros") }}
+{% else %}{{ empty("history", "O histórico está vazio", "Publicações concluídas, com falha ou canceladas ficam registradas aqui.") }}{% endif %}

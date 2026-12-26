@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import icon with context %}
+{% block title %}Enviar vídeo{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Enviar vídeo</h1></div>
+<div class="upload" id="upload" data-max-mb="{{ prefs.upload_max_size_mb }}">
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="video/mp4,video/quicktime,.mp4,.mov">
+    {{ icon("upload") }}<strong>Arraste o vídeo até aqui ou clique para escolher</strong>
+    <span class="muted">MP4 ou MOV, até {{ prefs.upload_max_size_mb }} MB, de 3 segundos a 15 minutos. O formato 9:16 ocupa a tela toda.</span>
+  </label>
+  <div id="chosen" class="chosen" hidden>
+    <video id="preview" controls muted playsinline></video>
+    <div class="stack">
+      <dl class="facts">
+        <div><dt>Arquivo</dt><dd id="f-name"></dd></div><div><dt>Tamanho</dt><dd id="f-size"></dd></div>
+        <div><dt>Duração</dt><dd id="f-duration">Lendo</dd></div><div><dt>Resolução</dt><dd id="f-resolution">Lendo</dd></div>
+        <div><dt>Data de envio</dt><dd id="f-date">Ainda não enviado</dd></div>
+      </dl>
+      <div id="progress" hidden><progress max="100" value="0" aria-label="Progresso do envio"></progress><p id="progress-text" role="status"></p></div>
+      <div id="upload-message" role="alert"></div>
+      <div class="actions"><button class="btn primary" id="send">{{ icon("upload") }}Enviar vídeo</button><button class="btn" id="reset">Escolher outro</button></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

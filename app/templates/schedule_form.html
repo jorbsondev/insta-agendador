@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import icon, thumb, badge, empty with context %}
+{% block title %}{{ "Editar publicação" if post else "Novo agendamento" }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ "Editar publicação" if post else "Novo agendamento" }}</h1></div>
+{% if not post and not videos %}{{ empty("film", "Envie um vídeo primeiro", "O agendamento usa um vídeo da biblioteca, que ainda está vazia.", "/videos/upload", "Enviar vídeo") }}
+{% else %}
+{% if error %}<div class="notice error" role="alert">{{ icon("circle-alert") }}<span>{{ error }}</span></div>{% endif %}
+<form method="post" class="form stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if post %}
+  <div class="picked">{{ thumb(post.video) }}<span class="grow">{{ post.video.filename }}<small>{{ post.video.duration|duration }}</small></span>{{ badge(post.status) }}</div>
+  {% if post.last_error %}<div class="notice error"><span>{{ post.last_error }}</span></div>{% endif %}
+  {% else %}
+  <input type="hidden" name="idempotency_key" value="{{ values.idempotency_key }}">
+  <fieldset><legend>Vídeo</legend>
+    <div class="picker">{% for video in videos %}
+      <label title="{{ video.filename }}"><input type="radio" name="video_id" value="{{ video.id }}" required{% if values.video_id == video.id|string %} checked{% endif %}>{{ thumb(video) }}<span>{{ video.filename }}</span></label>
+    {% endfor %}</div>
+  </fieldset>
+  {% endif %}
+  <label>Legenda<textarea name="caption" rows="7" maxlength="2200" data-count="caption-count">{{ values.caption }}</textarea><small class="muted"><span id="caption-count">{{ values.caption|length }}</span> de 2.200 caracteres. Até 30 hashtags e 20 menções.</small></label>
+  <div class="pair">
+    <label>Data<input type="date" name="date" value="{{ values.date }}"{% if post and post.scheduled_at %} required{% endif %}></label>
+    <label>Horário<input type="time" name="time" value="{{ values.time }}"{% if post and post.scheduled_at %} required{% endif %}></label>
+  </div>
+  <p class="muted">Horário de {{ tz.split("/")[-1]|replace("_", " ") }}. O Reel sai alguns minutos depois, quando o Instagram termina de processar o vídeo.{% if not post %} Deixe data e horário vazios para salvar como rascunho.{% endif %}</p>
+  <div class="actions"><button class="btn primary">{{ "Salvar alterações" if post else "Agendar Reel" }}</button><a class="btn" href="{{ '/posts/%s'|format(post.id) if post else '/queue' }}">Voltar</a></div>
+</form>
+{% endif %}
+{% endblock %}

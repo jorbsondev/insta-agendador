@@ -1,0 +1,34 @@
+{% from "components/macros.html" import icon, badge, thumb, action with context %}
+<article class="detail">
+  <div class="detail-head">{{ thumb(post.video, "large") }}
+    <div class="stack">
+      <div>{{ badge(post.status) }}</div>
+      <h1>{% if post.published_at %}Publicado em {{ post.published_at|stamp(tz) }}{% elif post.scheduled_at %}{{ post.scheduled_at|stamp(tz) }}{% else %}Sem data{% endif %}</h1>
+      <p class="muted">{{ post.video.filename }}{% if post.video.deleted_at %} (excluído da biblioteca){% endif %}</p>
+      <div class="actions">
+        {% if post.permalink %}<a class="btn primary" href="{{ post.permalink }}" target="_blank" rel="noopener noreferrer">{{ icon("external-link") }}Abrir no Instagram</a>{% endif %}
+        {% if post.is_retryable %}{{ action("/posts/%s/retry"|format(post.id), "Reprocessar", csrf_token, "/posts/%s"|format(post.id), "rotate-cw", "btn primary", "Tentar publicar este Reel agora? Ele vai ao ar assim que o Instagram processar o vídeo.", "Reprocessar agora") }}{% endif %}
+        {% if post.is_editable and not post.video.deleted_at %}<a class="btn" href="/posts/{{ post.id }}/edit">{{ icon("pencil-line") }}Editar</a>{% endif %}
+        {% if post.is_cancellable %}{{ action("/posts/%s/cancel"|format(post.id), "Cancelar", csrf_token, "/queue", "ban", "btn ghost", "Cancelar esta publicação? Ela não irá ao ar e não poderá ser retomada; o vídeo continua na biblioteca.", "Cancelar publicação") }}{% endif %}
+      </div>
+    </div>
+  </div>
+  {% if post.last_error %}<div class="notice {{ 'warning' if post.status in ('PUBLISHING', 'RETRY_PENDING', 'PROCESSING') else 'error' }}">{{ icon("circle-alert") }}<span>{{ post.last_error }}</span></div>{% endif %}
+  <h2>Legenda</h2>
+  <p class="caption">{{ post.caption or "Sem legenda" }}</p>
+  <dl class="facts">
+    <div><dt>Agendado para</dt><dd>{{ post.scheduled_at|stamp(tz) if post.scheduled_at else "Sem data" }}</dd></div>
+    <div><dt>Publicado em</dt><dd>{{ post.published_at|stamp(tz) if post.published_at else "Ainda não publicado" }}</dd></div>
+    <div><dt>Tentativas</dt><dd>{{ post.attempts }}</dd></div>
+    <div><dt>ID no Instagram</dt><dd>{{ post.published_media_id or ("Não localizado" if post.status == "PUBLISHED" else "Ainda não publicado") }}</dd></div>
+  </dl>
+  <h2>Eventos</h2>
+  <ol class="events">{% for event in events|reverse %}
+    <li><time datetime="{{ event.created_at.isoformat() }}">{{ event.created_at|stamp(tz) }}</time><span>{{ event.message }}
+      {% set changes = event.event_metadata.get("changes", {}) %}
+      {% if changes.scheduled_at %}<small>De {{ changes.scheduled_at.de|iso_stamp(tz) }} para {{ changes.scheduled_at.para|iso_stamp(tz) }}</small>{% endif %}
+      {% if changes.caption %}<small>Legenda anterior: {{ changes.caption.de|truncate(200) or "vazia" }}</small>{% endif %}
+      {% if event.event_metadata.get("code") %}<small>Código da Meta: {{ event.event_metadata.code }}{% if event.event_metadata.get("subcode") %}, {{ event.event_metadata.subcode }}{% endif %}</small>{% endif %}
+    </span></li>{% endfor %}
+  </ol>
+</article>

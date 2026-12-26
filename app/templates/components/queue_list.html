@@ -1,0 +1,20 @@
+{% from "components/macros.html" import icon, badge, thumb, caption, action, empty with context %}
+{% if failed %}<div class="notice error">{{ icon("circle-alert") }}<span>{{ failed }} {{ "publicação falhou" if failed == 1 else "publicações falharam" }}. <a href="/history?status=FAILED">Ver e reprocessar</a></span></div>{% endif %}
+{% macro row(post) %}
+<li class="post"{% if post.status == "SCHEDULED" %} draggable="true" data-id="{{ post.id }}"{% endif %}>
+  {% if post.status == "SCHEDULED" %}<span class="move"><button class="btn ghost" data-move="-1" aria-label="Trocar com o anterior">{{ icon("chevron-up") }}</button><button class="btn ghost" data-move="1" aria-label="Trocar com o próximo">{{ icon("chevron-down") }}</button></span>{% else %}<span class="move"></span>{% endif %}
+  {{ thumb(post.video) }}
+  <div class="slot">{% if post.scheduled_at %}<strong>{{ post.scheduled_at|time(tz) }}</strong><span>{{ post.scheduled_at|date(tz) }}</span>{% else %}<span>Sem data</span>{% endif %}</div>
+  <div class="grow"><a href="/posts/{{ post.id }}" data-detail>{{ caption(post, 110) }}</a><small>{{ post.video.filename }}</small>{% if post.last_error %}<small class="err">{{ post.last_error }}</small>{% endif %}</div>
+  {{ badge(post.status) }}
+  <div class="actions">
+    {% if post.is_editable %}<a class="btn" href="/posts/{{ post.id }}/edit">{{ icon("pencil-line") }}Editar</a>{% endif %}
+    {% if post.is_cancellable %}{{ action("/posts/%s/cancel"|format(post.id), "Cancelar", csrf_token, "/queue", "ban", "btn ghost", "Cancelar esta publicação? Ela não irá ao ar e não poderá ser retomada; o vídeo continua na biblioteca.", "Cancelar publicação") }}{% endif %}
+  </div>
+</li>
+{% endmacro %}
+{% if posts %}
+{% if posts|selectattr("status", "equalto", "SCHEDULED")|list|length > 1 %}<p class="muted">Arraste ou use as setas para trocar a ordem. Os horários ficam onde estão; muda o Reel que ocupa cada um.</p>{% endif %}
+<ol class="queue" id="sortable">{% for post in posts %}{{ row(post) }}{% endfor %}</ol>
+{% elif not drafts %}{{ empty("list-ordered", "A fila está vazia", "Agende um Reel e ele aparece aqui, em ordem de horário.", "/schedule/new", "Novo agendamento") }}{% endif %}
+{% if drafts %}<h2 class="spaced">Rascunhos</h2><ol class="queue">{% for post in drafts %}{{ row(post) }}{% endfor %}</ol>{% endif %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import icon, action with context %}
+{% block title %}Configurações{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Configurações</h1></div>
+<section class="panel" aria-labelledby="ig-title">
+  <h2 id="ig-title">Conta do Instagram</h2>
+  {% set labels = {"CONNECTED": "Conectada", "EXPIRED": "Token expirado", "ERROR": "Com erro", "DISCONNECTED": "Desconectada"} %}
+  {% set linked = account and account.connection_status != "DISCONNECTED" %}
+  {% if account %}
+  <dl class="facts">
+    <div><dt>Conta</dt><dd>@{{ account.account_name }}</dd></div>
+    <div><dt>Identificador</dt><dd>{{ account.instagram_user_id }}</dd></div>
+    <div><dt>Conexão</dt><dd class="{{ 'good' if account.connection_status == 'CONNECTED' else 'err' }}">{{ labels[account.connection_status] }}</dd></div>
+    <div><dt>Token expira em</dt><dd>{% if account.token_expires_at %}{{ account.token_expires_at|stamp(tz) }}{% elif linked %}Conhecido após a primeira renovação{% else %}Sem token{% endif %}</dd></div>
+    <div><dt>Última verificação</dt><dd>{{ account.last_checked_at|stamp(tz) if account.last_checked_at else "Nunca" }}</dd></div>
+  </dl>
+  {% if account.last_error %}<div class="notice error"><span>{{ account.last_error }}</span></div>{% endif %}
+  {% else %}<p>Nenhuma conta conectada. Use uma conta profissional (empresa ou criador de conteúdo).</p>{% endif %}
+  {% if not oauth_ready %}<div class="notice warning">{{ icon("key-round") }}<span>Falta registrar o app na Meta. Defina <code>INSTAGRAM_APP_ID</code>, <code>INSTAGRAM_APP_SECRET</code> e <code>TOKEN_ENCRYPTION_KEY</code> no servidor e cadastre este endereço de redirecionamento no painel da Meta: <code>{{ redirect_uri }}</code></span></div>{% endif %}
+  {% if not https_ready %}<div class="notice warning">{{ icon("triangle-alert") }}<span>Este servidor não tem endereço HTTPS público. A Meta não conseguirá baixar os vídeos até você configurar <code>APP_BASE_URL</code> com HTTPS ou usar armazenamento S3.</span></div>{% endif %}
+  <div class="actions">
+    {% if oauth_ready %}{{ action("/instagram/connect", "Reconectar conta" if linked else "Conectar conta", csrf_token, "", "link", "btn primary") }}{% endif %}
+    {% if env_token and not linked %}{{ action("/instagram/import", "Usar token do servidor", csrf_token, "", "key-round") }}{% endif %}
+    {% if linked %}{{ action("/instagram/verify", "Verificar conexão", csrf_token, "", "refresh-cw") }}
+    {{ action("/instagram/disconnect", "Desconectar", csrf_token, "", "unlink", "btn ghost", "Desconectar a conta? O token será apagado e os próximos agendamentos falharão até você conectar de novo.", "Desconectar conta") }}{% endif %}
+  </div>
+</section>
+<section class="panel" aria-labelledby="pref-title">
+  <h2 id="pref-title">Preferências</h2>
+  <form method="post" action="/settings" class="form stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Fuso horário<input name="timezone" list="timezones" value="{{ prefs.timezone }}" required autocomplete="off"><small class="muted">Muda como os horários aparecem. Os agendamentos existentes saem no mesmo instante de antes.</small></label>
+    <datalist id="timezones">{% for name in timezones %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+    <div class="pair">
+      <label>Limite de upload (MB)<input type="number" name="upload_max_size_mb" min="1" max="300" value="{{ prefs.upload_max_size_mb }}" required></label>
+      <label>Intervalo do scheduler (segundos)<input type="number" name="scheduler_interval_seconds" min="5" max="3600" value="{{ prefs.scheduler_interval_seconds }}" required></label>
+    </div>
+    <div class="actions"><button class="btn primary">Salvar preferências</button></div>
+  </form>
+</section>
+<section class="panel" aria-labelledby="server-title">
+  <h2 id="server-title">Servidor</h2>
+  <dl class="facts"><div><dt>Versão da Graph API</dt><dd>{{ api_version }}</dd></div><div><dt>Armazenamento</dt><dd>{{ "Local" if storage_type == "local" else "S3" }}</dd></div></dl>
+  <p class="muted">Definidos por variáveis de ambiente.</p>
+</section>
+{% endblock %}

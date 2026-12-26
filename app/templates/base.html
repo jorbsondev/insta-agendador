@@ -1,0 +1,48 @@
+{% from "components/macros.html" import icon with context %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"historyCacheSize":0}'>
+  <title>{% block title %}Painel{% endblock %} | Reel Scheduler</title>
+  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Ir para o conteúdo</a>
+<header class="topbar">
+  <button class="btn ghost" id="menu-toggle" aria-expanded="false" aria-controls="sidebar" aria-label="Abrir menu">{{ icon("menu") }}</button>
+  <span class="brand">Reel Scheduler</span>
+</header>
+<nav class="sidebar" id="sidebar" aria-label="Principal">
+  <a class="brand" href="/"><img src="/static/images/favicon.svg" alt="" width="22" height="28">Reel Scheduler</a>
+  <ul>
+    {% for key, href, name, label in [
+      ("dashboard", "/", "layout-dashboard", "Dashboard"), ("videos", "/videos", "film", "Vídeos"),
+      ("new", "/schedule/new", "calendar-plus", "Novo agendamento"), ("queue", "/queue", "list-ordered", "Fila de publicação"),
+      ("calendar", "/calendar", "calendar-days", "Calendário"), ("history", "/history", "history", "Histórico"),
+      ("settings", "/settings", "settings", "Configurações")] %}
+    <li><a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(name) }}{{ label }}</a></li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="/logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn ghost">{{ icon("log-out") }}Sair{% if user %} de {{ user.username }}{% endif %}</button>
+  </form>
+</nav>
+<main id="content" tabindex="-1">
+  <div id="toast" role="status" aria-live="polite">{% if flash %}<div class="notice {{ flash.kind }}">{{ icon("circle-check" if flash.kind == "success" else "circle-alert") }}<span>{{ flash.message }}</span></div>{% endif %}</div>
+  {% block content %}{% endblock %}
+</main>
+<dialog id="detail" aria-label="Detalhes da publicação"><button class="btn ghost close" data-close aria-label="Fechar">{{ icon("x") }}</button><div id="detail-body"></div></dialog>
+<dialog id="confirm" class="small" aria-labelledby="confirm-text">
+  <p id="confirm-text"></p>
+  <div class="actions"><button class="btn" data-close>Voltar</button><button class="btn danger" id="confirm-ok"></button></div>
+</dialog>
+</body>
+</html>

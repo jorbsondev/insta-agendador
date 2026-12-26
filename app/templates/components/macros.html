@@ -1,0 +1,18 @@
+{% macro icon(name, class="") %}<svg class="icon {{ class }}" aria-hidden="true"><use href="/static/images/icons.svg#{{ name }}"></use></svg>{% endmacro %}
+
+{% macro badge(status) %}<span class="badge s-{{ status|lower }}">{{ icon(STATUS[status][1]) }}{{ STATUS[status][0] }}</span>{% endmacro %}
+
+{% macro thumb(video, class="") %}<img class="thumb {{ class }}" src="/videos/{{ video.id }}/thumbnail" alt="" loading="lazy" width="54" height="96">{% endmacro %}
+
+{% macro caption(post, size=90) %}{% if post.caption %}{{ post.caption|truncate(size, true, "…") }}{% else %}<span class="muted">Sem legenda</span>{% endif %}{% endmacro %}
+
+{% macro action(url, label, csrf, next, icon_name=None, class="btn", confirm=None, confirm_label=None) %}
+<form method="post" action="{{ url }}" class="inline"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-label="{{ confirm_label or label }}"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="next" value="{{ next }}">
+  <button class="{{ class }}">{% if icon_name %}{{ icon(icon_name) }}{% endif %}{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro empty(icon_name, title, text, href=None, label=None) %}
+<div class="empty">{{ icon(icon_name) }}<h2>{{ title }}</h2><p>{{ text }}</p>{% if href %}<a class="btn primary" href="{{ href }}">{{ label }}</a>{% endif %}</div>
+{% endmacro %}

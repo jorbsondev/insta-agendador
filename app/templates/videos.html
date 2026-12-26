@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import icon, thumb, action, empty with context %}
+{% block title %}Vídeos{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Vídeos</h1><a class="btn primary" href="/videos/upload">{{ icon("upload") }}Enviar vídeo</a></div>
+{% if videos %}
+<ul class="library">
+  {% for video in videos %}
+  <li>
+    <button class="poster" data-video="/videos/{{ video.id }}/file" data-name="{{ video.filename }}" aria-label="Assistir {{ video.filename }}">{{ thumb(video) }}{{ icon("play") }}<span>{{ video.duration|duration }}</span></button>
+    <h2 title="{{ video.filename }}">{{ video.filename }}</h2>
+    <p class="muted">{{ video.width }} × {{ video.height }}, {{ video.file_size|filesize }}<br>Enviado em {{ video.created_at|stamp(tz) }}</p>
+    <div class="actions"><a class="btn" href="/schedule/new?video_id={{ video.id }}">{{ icon("calendar-plus") }}Agendar</a>
+    {{ action("/videos/%s/delete"|format(video.id), "Excluir", csrf_token, "/videos", "trash-2", "btn ghost", "Excluir “" ~ video.filename ~ "”? O arquivo será apagado do servidor e não poderá ser recuperado. O histórico de publicações continua.", "Excluir vídeo") }}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}{{ empty("film", "A biblioteca está vazia", "Envie um vídeo MP4 ou MOV de 3 segundos a 15 minutos.", "/videos/upload", "Enviar vídeo") }}{% endif %}
+{% endblock %}

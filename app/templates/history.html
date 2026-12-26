@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Histórico{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Histórico</h1></div>
+<form class="filters" action="/history" hx-get="/history" hx-target="#history" hx-trigger="change, submit" hx-push-url="true">
+  <label>Resultado<select name="status">{% for value, label in [("", "Todos"), ("PUBLISHED", "Publicados com sucesso"), ("FAILED", "Com falha"), ("CANCELLED", "Cancelados")] %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label>De<input type="date" name="start" value="{{ filters.start }}"></label>
+  <label>Até<input type="date" name="end" value="{{ filters.end }}"></label>
+  <a class="btn ghost" href="/history">Limpar filtros</a>
+</form>
+<div id="history">{% include "components/history_list.html" %}</div>
+{% endblock %}

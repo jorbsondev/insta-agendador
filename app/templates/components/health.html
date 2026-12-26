@@ -1,0 +1,6 @@
+{% from "components/macros.html" import icon with context %}
+<ul class="health">
+  {% for name, title, item in [("database", "Banco de dados", health.database), ("server", "Scheduler", health.scheduler), ("at-sign", "Instagram", health.instagram), ("hard-drive", "Armazenamento", health.storage)] %}
+  <li class="{{ 'ok' if item.ok else 'bad' }}">{{ icon(name) }}<span class="grow">{{ title }}<small>{{ item.detail }}</small></span><strong>{{ icon("circle-check" if item.ok else "circle-alert") }}{{ item.label }}</strong></li>
+  {% endfor %}
+</ul>

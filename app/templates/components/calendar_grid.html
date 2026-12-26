@@ -1,0 +1,27 @@
+{% from "components/macros.html" import icon, thumb, badge with context %}
+{% macro nav(target_view, target_day) %}href="/calendar?view={{ target_view }}&amp;date={{ target_day }}" hx-get="/calendar?view={{ target_view }}&amp;date={{ target_day }}" hx-target="#calendar" hx-push-url="true"{% endmacro %}
+<div class="page-head cal-head">
+  <h1>{{ title|capitalize }}</h1>
+  <div class="actions">
+    <a class="btn ghost" {{ nav(view, previous) }} aria-label="Período anterior">{{ icon("chevron-left") }}</a>
+    <a class="btn" {{ nav(view, today) }}>Hoje</a>
+    <a class="btn ghost" {{ nav(view, following) }} aria-label="Próximo período">{{ icon("chevron-right") }}</a>
+    <div class="segmented" role="group" aria-label="Visualização">{% for key, label in [("month", "Mês"), ("week", "Semana"), ("day", "Dia")] %}<a {{ nav(key, day) }}{% if view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div>
+  </div>
+</div>
+<div class="cal {{ view }}">
+  {% if view != "day" %}{% for name in WEEKDAYS %}<div class="weekday" aria-hidden="true">{{ name[:3]|capitalize }}</div>{% endfor %}{% endif %}
+  {% for d in days %}
+  <section class="cell{% if d == today %} today{% endif %}{% if view == 'month' and d.month != day.month %} outside{% endif %}{% if not posts.get(d) %} vacant{% endif %}" aria-label="{{ d|day_label }}">
+    <div class="cell-head"><a class="num" {{ nav("day", d) }} aria-label="Ver {{ d|day_label }}">{{ d.day }}</a><span class="long">{{ d|day_label }}</span>
+      {% if d >= today %}<a class="add" href="/schedule/new?date={{ d }}" aria-label="Agendar em {{ d|day_label }}">{{ icon("plus") }}</a>{% endif %}</div>
+    {% for post in posts.get(d, []) %}
+    <a class="event s-{{ post.status|lower }}" href="/posts/{{ post.id }}" data-detail title="{{ STATUS[post.status][0] }}: {{ post.video.filename }}">
+      {{ icon(STATUS[post.status][1]) }}<strong>{{ post.scheduled_at|time(tz) }}</strong>{% if view != "month" %}{{ thumb(post.video) }}{% endif %}<span>{{ post.caption|truncate(80) or post.video.filename }}</span></a>
+    {% endfor %}
+    {% if view == "day" and not posts.get(d) %}<p class="muted">Nada agendado neste dia.</p>{% endif %}
+    {% if d >= today %}<a class="fill" href="/schedule/new?date={{ d }}" tabindex="-1" aria-hidden="true"></a>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+<ul class="legend" aria-label="Estados">{% for status, info in STATUS.items() if status not in ("DRAFT", "CANCELLED") %}<li>{{ badge(status) }}</li>{% endfor %}</ul>

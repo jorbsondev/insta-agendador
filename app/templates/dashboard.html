@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import icon, badge, thumb, caption, empty with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Dashboard</h1><a class="btn primary" href="/schedule/new">{{ icon("calendar-plus") }}Novo agendamento</a></div>
+
+<section aria-labelledby="next-title">
+  <div class="section-head"><h2 id="next-title">Próximas publicações</h2>{% if upcoming %}<a href="/queue">Ver fila</a>{% endif %}</div>
+  {% if upcoming %}
+  <ol class="reel-strip">
+    {% for post in upcoming %}
+    <li><a href="/posts/{{ post.id }}" data-detail>
+      <span class="when"><strong>{{ post.scheduled_at|time(tz) }}</strong>{{ (post.scheduled_at|local(tz)).date()|day_label }}</span>
+      {{ thumb(post.video, "frame") }}
+      <span class="text">{{ caption(post, 60) }}</span>
+    </a></li>
+    {% endfor %}
+  </ol>
+  {% elif total_videos %}{{ empty("calendar-plus", "Nenhum Reel agendado", "Escolha um vídeo da biblioteca e defina quando ele sai.", "/schedule/new", "Novo agendamento") }}
+  {% else %}{{ empty("film", "Comece enviando um vídeo", "Depois de enviar, você escreve a legenda e escolhe o horário.", "/videos/upload", "Enviar vídeo") }}{% endif %}
+</section>
+
+<dl class="stats">
+  <div><dt>Vídeos na biblioteca</dt><dd><a href="/videos">{{ total_videos }}</a></dd></div>
+  <div><dt>Na fila</dt><dd><a href="/queue">{{ queued }}</a></dd></div>
+  <div><dt>Rascunhos</dt><dd><a href="/queue">{{ drafts }}</a></dd></div>
+  <div><dt>Publicados</dt><dd><a href="/history?status=PUBLISHED">{{ published }}</a></dd></div>
+  <div{% if failed %} class="bad"{% endif %}><dt>Com falha</dt><dd><a href="/history?status=FAILED">{{ failed }}</a></dd></div>
+</dl>
+
+<div class="columns">
+  <section aria-labelledby="recent-title">
+    <div class="section-head"><h2 id="recent-title">Últimas publicações</h2>{% if recent %}<a href="/history">Ver histórico</a>{% endif %}</div>
+    {% if recent %}
+    <ul class="rows">{% for post in recent %}
+      <li><a href="/posts/{{ post.id }}" data-detail>{{ thumb(post.video) }}<span class="grow">{{ caption(post) }}<small>{{ post.published_at|stamp(tz) }}</small></span>{{ badge(post.status) }}</a></li>
+    {% endfor %}</ul>
+    {% else %}<p class="muted">Nada publicado ainda. Os Reels aparecem aqui depois que o Instagram confirma.</p>{% endif %}
+  </section>
+  <section aria-labelledby="health-title">
+    <div class="section-head"><h2 id="health-title">Saúde do sistema</h2></div>
+    <div hx-get="/partials/health" hx-trigger="load, every 30s"><p class="muted loading">{{ icon("loader") }}Verificando</p></div>
+  </section>
+</div>
+{% endblock %}
