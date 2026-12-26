@@ -13,6 +13,8 @@ from app.config import BASE_DIR
 
 DATA = BASE_DIR / ".devdata" / "postgres"
 PORT = 54329
+# Console próprio e oculto: Ctrl+C ou fechar o terminal não derruba o banco no meio do uso.
+HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 URL = f"postgresql+psycopg://postgres@127.0.0.1:{PORT}/reels"
 
 
@@ -29,7 +31,8 @@ def start(data: Path = DATA, port: int = PORT, database: str = "reels", options:
     if subprocess.run([binary("pg_ctl"), "-D", str(data), "status"], stdout=subprocess.DEVNULL).returncode:
         subprocess.run([binary("pg_ctl"), "-D", str(data), "-w", "-l", str(data / "server.log"),
                         "-o", f"-p {port} -h 127.0.0.1 {options}", "start"],
-                       check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                       check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       creationflags=HIDDEN)
     exists = subprocess.run([binary("psql"), "-h", "127.0.0.1", "-p", str(port), "-U", "postgres", "-tAc",
                              f"SELECT 1 FROM pg_database WHERE datname='{database}'"],
                             check=True, capture_output=True, text=True).stdout.strip()
@@ -39,7 +42,8 @@ def start(data: Path = DATA, port: int = PORT, database: str = "reels", options:
 
 
 def stop(data: Path = DATA) -> None:
-    subprocess.run([binary("pg_ctl"), "-D", str(data), "-m", "fast", "stop"], stdout=subprocess.DEVNULL)
+    subprocess.run([binary("pg_ctl"), "-D", str(data), "-m", "fast", "stop"], stdout=subprocess.DEVNULL,
+                   creationflags=HIDDEN)
 
 
 if __name__ == "__main__":
@@ -49,5 +53,8 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["stop"]:
         stop()
         print("PostgreSQL parado.")
+    elif sys.argv[1:] == ["stop-on-eof"]:  # usado por scripts.local
+        sys.stdin.read()
+        stop()
     else:
         sys.exit(__doc__)

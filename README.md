@@ -46,6 +46,10 @@ Abra http://localhost:8000. As migrations rodam no serviço `migrate` antes de o
 
 ## Execução local sem Docker
 
+**Uso no dia a dia (Windows, ambiente já instalado):** dê dois cliques em `iniciar.bat`. Ele liga o banco, o painel e o scheduler e abre o navegador; no primeiro uso, pede a senha do usuário `admin`. Fechar a janela desliga tudo. Os logs ficam em `.devdata/logs`.
+
+### Instalação e execução manual
+
 No Windows (PowerShell):
 
 ```powershell
